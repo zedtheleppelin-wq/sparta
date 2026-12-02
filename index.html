@@ -734,7 +734,7 @@ details.chron summary{cursor:pointer;color:var(--bronze2);letter-spacing:.15em;t
   .mg-title{font-size:1.2rem}
   #mapsvg text.cl{font-size:9px}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001s!important;transition-delay:0s!important}
   .arrow-draw{stroke-dashoffset:0}.arrow-fade{opacity:1}}
 
 /* ===== UI-Runde: Daumenzone, Vorschau, Lesbarkeit, Freischalten ===== */
@@ -2787,14 +2787,16 @@ function renderGameOver(c){
     <div class="go-vase">${vase(G.vig,true)}</div>
     <p class="scene">${markText(G.what)}</p>
     <div class="go-real"><div class="go-h">Die Geschichte ist aus den Fugen geraten</div><p>${markText(G.real)}</p></div>
-    <p class="go-call">Stelle die Geschichte richtig: Beginne von vorn und führe Sparta so, dass es den Krieg übersteht.</p>
+    <p class="go-call">Stelle die Geschichte richtig: Kehre an den Beginn dieses Abschnitts zurück. Sparta erhält durchschnittliche Vorräte, doch dein Ansehen als Polemarch leidet.</p>
     ${track.length?`<div class="tl-final"><div class="tl-kick">Dein Weg bis hierher</div><div class="tl-host" id="tlGo"></div></div>`:""}
-    <div class="ending-actions"><button class="btn ghost" id="goTab">Wachstafel ansehen</button><button class="btn" id="goRestart">Von vorn beginnen</button></div>
+    <div class="ending-actions"><button class="btn" id="goBack">Einen Abschnitt zurück</button><button class="btn ghost" id="goTab">Wachstafel ansehen</button></div>
+    <div class="ending-actions"><button class="mg-link" id="goRestart">Ganz von vorn beginnen</button></div>
   </section>`;
   window.scrollTo({top:0});
   if(track.length) mountTimeline(document.getElementById("tlGo"),{final:true});
   document.getElementById("goTab").onclick=openTablet;
-  document.getElementById("goRestart").onclick=()=>{ gameOver=false; clearLocal(); newGame(); };
+  document.getElementById("goBack").onclick=()=>backOneSection();
+  document.getElementById("goRestart").onclick=()=>{ if(!confirm("Wirklich ganz von vorn beginnen? Der bisherige Spielstand geht verloren.")) return; gameOver=false; clearLocal(); newGame(); };
 }
 
 /* Erinnerung an die Wachstafel in den ersten Jahreszeiten */
@@ -5869,7 +5871,7 @@ function duelLoad(){ if(DUEL_READY) return DUEL_READY;
 const DUEL_ANSWER={stoss_mitte:["l","r"],stoss_tief:["u"],hieb_links:["l"],hieb_rechts:["r"],finte:[]};
 const DUEL_OK={stoss_mitte:"Ausgewichen!",stoss_tief:"Darüber gesprungen!",hieb_links:"Pariert!",hieb_rechts:"Pariert!",finte:"Nicht getäuscht!"};
 function duelScene(def,area){
-  const demo=!!def.demo, vid=!!def.video, m=def.m||{}, W=360,H=560, N=demo?(vid?8:6):16, FPS=HOPLIT_ANIM.fps, TS=HOPLIT_ANIM.T;
+  const demo=!!def.demo, vid=!!def.video, m=def.m||{}, W=360,H=560, N=demo?(vid?8:6):10, FPS=HOPLIT_ANIM.fps, TS=HOPLIT_ANIM.T;
   const D=262, FX=(W-D)/2, FY=100;                                   // Figur, groß hinter dem Helm
   const EYE={x:30,y:132,w:300,h:96}, MOUTH={x:140,w:80,y:228};       // T-Schlitz des korinthischen Helms
   return new Promise(done=>{
@@ -5878,18 +5880,18 @@ function duelScene(def,area){
     function fit(){ const w=cv.parentNode.clientWidth||320, maxH=Math.max(300,(innerHeight||700)*.62), dpr=Math.min(2,devicePixelRatio||1), s=Math.min(w/W,maxH/H);
       cv.style.width=W*s+"px"; cv.style.height=H*s+"px"; cv.style.display="block"; cv.style.margin="0 auto"; cv.width=Math.round(W*s*dpr); cv.height=Math.round(H*s*dpr); S=cv.width/W; }
     fit(); addEventListener("resize",fit);
-    let t=0, helm=0, phase="helm", clip="idle", f=0, sp=demo?.8:.75, wait=1.4, cnt=0, pts=0, streak=0, best=0, hitsTaken=0, okN=0, maxPts=0;
+    let t=0, helm=0, phase="helm", clip="idle", f=0, sp=demo?.8:.6, wait=1.4, cnt=0, pts=0, streak=0, best=0, hitsTaken=0, okN=0, maxPts=0;
     let answered=null, fx=[], shake=0, red=0, dodge={x:0,y:0}, swipe=null, over=false, msg=null, demoPlan=null;
     const upd=()=>{ const a=area.querySelector(".duP"); if(a){ a.textContent=pts; area.querySelector(".duS").textContent=streak; area.querySelector(".duN").textContent=cnt; } };
     const order=["stoss_mitte","hieb_links","stoss_tief","hieb_rechts","finte","stoss_mitte","hieb_rechts","stoss_tief"];
     function nextAttack(){ cnt++; upd();
-      const pool=["stoss_mitte","stoss_mitte","stoss_tief","hieb_links","hieb_rechts"].concat(cnt>3?["finte"]:[]);
+      const pool=["stoss_mitte","stoss_mitte","stoss_tief","hieb_links","hieb_rechts"].concat(cnt>6?["finte"]:[]);
       clip=demo?order[(cnt-1)%order.length]:pool[Math.floor(Math.random()*pool.length)]; f=0; answered=null; phase="attack";
       if(demo) demoPlan={at:HOPLIT_ANIM.clips[clip].m.fenster+2+Math.random()*3,dir:(DUEL_ANSWER[clip]||[])[0]}; }
     function react(dir){ if(over||phase!=="attack"||answered) return; const mk=HOPLIT_ANIM.clips[clip].m, fr=f+1;
       answered={dir,fr};
       dodge={x:dir==="l"?-70:dir==="r"?70:0,y:dir==="u"?-60:0,t:0};
-      if(clip==="finte"||fr<mk.fenster-.5||fr>mk.treffer+.5||!DUEL_ANSWER[clip].includes(dir)) resolve(false,clip==="finte"?"Auf die Finte hereingefallen!":fr<mk.fenster-.5?"Zu früh!":fr>mk.treffer+.5?"Zu spät!":"Falsche Richtung!");
+      if(clip==="finte"||fr<mk.fenster-1.5||fr>mk.treffer+1.5||!DUEL_ANSWER[clip].includes(dir)) resolve(false,clip==="finte"?"Auf die Finte hereingefallen!":fr<mk.fenster-1.5?"Zu früh!":fr>mk.treffer+1.5?"Zu spät!":"Falsche Richtung!");
       else resolve(true); }
     function resolve(ok,why){ const bonus=Math.min(streak,6)*5;
       maxPts+=clip==="finte"?5:10+Math.min(okN,6)*5;
@@ -5918,7 +5920,7 @@ function duelScene(def,area){
         else if(phase==="attack"){ const mk=cl.m;
           if(demo&&demoPlan&&!answered&&f+1>=demoPlan.at&&demoPlan.dir){ const d=demoPlan.dir; fx.push({k:"hand",dir:d,t:0}); react(d); }
           if(!answered&&f+1>mk.treffer+.5){ if(clip==="finte") resolve(true); else resolve(false,"Getroffen!"); } }
-        else if(phase==="react"){ if(f>=cl.n){ clip="idle"; f=0; phase="idle"; sp=Math.min(1.55,(demo?.8:.75)+cnt*.05)+(m.w?-.05:0); wait=Math.max(.35,1.3-cnt*.06)+Math.random()*.6; } } }
+        else if(phase==="react"){ if(f>=cl.n){ clip="idle"; f=0; phase="idle"; sp=Math.min(demo?1.55:1.15,(demo?.8:.6)+cnt*.05)+(m.w?-.05:0); wait=Math.max(.35,1.3-cnt*.06)+Math.random()*.6; } } }
       if(shake>0) shake=Math.max(0,shake-dt); red=Math.max(0,red-dt*1.6); if(dodge.t!==undefined){ dodge.t+=dt; if(dodge.t>.45) dodge={x:0,y:0}; }
       fx.forEach(q=>q.t+=dt); fx=fx.filter(q=>q.t<1.2); if(msg) msg.t+=dt;
       draw(); });
@@ -5935,6 +5937,18 @@ function duelScene(def,area){
       const g=c.createRadialGradient(W/2,EYE.y+30,40,W/2,EYE.y+30,420); g.addColorStop(0,"#5a3a1c"); g.addColorStop(.45,"#2a1a0c"); g.addColorStop(1,"#080402");
       c.fillStyle=g; c.fill("evenodd");
       c.strokeStyle="rgba(214,160,86,.75)"; c.lineWidth=3; c.stroke(); c.restore(); }
+    /* Richtungshilfe: woher der Angriff kommt – leuchtet stark, sobald pariert werden kann */
+    function cue(){ const mk=HOPLIT_ANIM.clips[clip].m, fr=f+1, now=fr>=mk.fenster-1.5&&fr<=mk.treffer+1.5;
+      const al=now?.8+.2*Math.sin(t*18):.5, col=now?`rgba(255,236,160,${al})`:`rgba(255,244,220,${al})`, cy=EYE.y+EYE.h/2+20;
+      c.save(); c.shadowColor="rgba(0,0,0,.9)"; c.shadowBlur=8; c.fillStyle=col; c.strokeStyle=col; c.lineWidth=now?9:6; c.lineCap="round"; c.lineJoin="round";
+      const tri=(x,y,ang,s)=>{ c.save(); c.translate(x,y); c.rotate(ang); c.beginPath(); c.moveTo(s,0); c.lineTo(-s*.6,-s*.75); c.lineTo(-s*.6,s*.75); c.closePath(); c.fill(); c.restore(); };
+      if(clip==="hieb_links"||clip==="hieb_rechts"){ const L=clip==="hieb_links", x0=L?14:W-14, dir=L?1:-1;
+        c.beginPath(); c.arc(L?-40:W+40,cy,96,L?-.75:Math.PI+.75,L?.75:Math.PI-.75,!L); c.stroke();
+        tri(x0+dir*42,cy+62,dir>0?.9:Math.PI-.9,18); cLabel(c,L?"‹ Hieb von links":"Hieb von rechts ›",L?78:W-78,cy-84,PAL.cream,15); }
+      else if(clip==="stoss_mitte"){ c.beginPath(); c.arc(W/2,cy,26,0,6.283); c.stroke(); c.beginPath(); c.arc(W/2,cy,6,0,6.283); c.fill();
+        tri(W/2-60,cy,Math.PI,14); tri(W/2+60,cy,0,14); cLabel(c,"Stoß – zur Seite",W/2,cy-46,PAL.cream,15); }
+      else if(clip==="stoss_tief"){ const y=H-150; c.beginPath(); c.moveTo(W/2,y+50); c.lineTo(W/2,y-10); c.stroke(); tri(W/2,y-22,-Math.PI/2,18); cLabel(c,"Stoß tief – hoch",W/2,y+74,PAL.cream,15); }
+      c.restore(); }
     function draw(){ c.setTransform(S,0,0,S,0,0);
       const g0=c.createLinearGradient(0,0,0,H); g0.addColorStop(0,"#e7a067"); g0.addColorStop(.6,"#c4622d"); g0.addColorStop(1,"#8a3e18"); c.fillStyle=g0; c.fillRect(0,0,W,H);
       c.fillStyle="rgba(26,15,8,.18)"; c.fillRect(0,FY+D*.86,W,H);                          // Boden der Palaistra
@@ -5942,6 +5956,7 @@ function duelScene(def,area){
       fx.forEach(q=>{ if(q.k==="spark"&&q.t<.4){ for(let k=0;k<10;k++){ const a=k/10*6.28, r=10+q.t*140; c.fillStyle=`rgba(255,226,150,${1-q.t/.4})`; c.fillRect(W/2+Math.cos(a)*r,EYE.y+50+Math.sin(a)*r,3,3); } } });
       helmet();
       if(red>0){ c.fillStyle=`rgba(180,20,10,${red*.45})`; c.fillRect(0,0,W,H); }
+      if(phase==="attack"&&!answered&&clip!=="finte") cue();
       fx.forEach(q=>{ if(q.k==="trail"&&q.t<.35){ c.strokeStyle=`rgba(255,236,200,${1-q.t/.35})`; c.lineWidth=6; c.lineCap="round"; c.beginPath(); c.moveTo(q.x0,q.y0); c.lineTo(q.x1,q.y1); c.stroke(); }
         if(q.k==="serie"&&q.t<1.2){ c.globalAlpha=Math.min(1,(1.2-q.t)*2); cLabel(c,`Serie ×${q.n}!`,W/2,EYE.y-34,PAL.cream,22); c.globalAlpha=1; }
         if(q.k==="hand"&&q.t<.6){ const p=Math.min(1,q.t/.35), x0=W/2, y0=H-130, dx=q.dir==="l"?-110:q.dir==="r"?110:0, dy=q.dir==="u"?-120:0;
@@ -5961,7 +5976,7 @@ MG_SCENES.agoge_duel=(def,area)=>{ if(DUEL_LOADED) return duelScene(def,area);
 
 /* Agoge: Ein Homoios wird nur aufgenommen, wenn er den Übungskampf im Helm besteht. Die Kosten stehen erst danach fest. */
 let drill=null, drillSay=null;
-const DRILL_MIN=25;
+const DRILL_MIN=20;
 const DRILL_SAY=[
   "„Zu langsam. So einer stirbt in der ersten Schlacht. Er bleibt in der Agoge.“",
   "„Ordentlich. Er darf in die Syssitien.“",
@@ -5995,7 +6010,7 @@ function snapshot(){
   const pairs=KNOW.chain.pairs;
   return {v:SAVE_VER, at:Date.now(), sum:saveSummary(),
     state, track, visited:S2A(visited), picked:S2A(picked), usedLinks:S2A(usedLinks).map(p=>pairs.indexOf(p)).filter(i=>i>=0),
-    history, lastBridge, mgResults, funnelEntry, learned:S2A(learned), medals, fireAt, revolt, newBadge, built:S2A(built),
+    history, lastBridge, mgResults, funnelEntry, learned:S2A(learned), medals, fireAt, fireN, negoAt, negoN, revolt, newBadge, built:S2A(built),
     repute, repLog, nextWait, campDone:S2A(campDone), queue, chron, buildOK,
     active:activeMsg&&activeMsg.item?{item:activeMsg.item,prepared:!!activeMsg.prepared,place:activeMsg.m&&activeMsg.m.place}:null,
     curYear, lvl, rations, kAcc, uAcc, hungerCool, hungerCount, leagueReady, donors, mapPrevOwn, mapOwn, mapChanges,
@@ -6007,8 +6022,22 @@ function autosave(force){
   if(!force&&!canSave()) return false;
   try{ localStorage.setItem(SAVE_KEY,JSON.stringify(snapshot())); lastSaveAt=Date.now(); return true; }catch(e){ return false; }
 }
+/* Rücksprungpunkt: Stand zu Beginn des aktuellen Abschnitts (nach jeder abgeschlossenen Station) */
+const CP_KEY="lakedaimon.cp.v1"; let cpDone=-1;
+function saveCheckpoint(){ try{ localStorage.setItem(CP_KEY,JSON.stringify(snapshot())); cpDone=campDone.size; }catch(e){} }
+function loadCheckpoint(){ try{ const d=JSON.parse(localStorage.getItem(CP_KEY)); return d&&d.v?d:null; }catch(e){ return null; } }
+function maybeCheckpoint(){ if(canSave()&&campDone.size!==cpDone){ const c=loadCheckpoint(); if(c&&(c.campDone||[]).length===campDone.size){ cpDone=campDone.size; return; } saveCheckpoint(); } }
+const CP_AVG={R:8,K:100,S:6,U:4};
+function backOneSection(){
+  const cur={rep:repute,D:state.D}, cp=loadCheckpoint()||snapshot();
+  gameOver=false; resumeGame(cp);
+  for(const [k,v] of Object.entries(CP_AVG)) state[k]=v; state.D=Math.min(state.D,cur.D,4);
+  repute=Math.min(repute,cur.rep); addRep(-10,"Die Geschichte musste zurechtgerückt werden");
+  buildHUD(); updateHUD({}); autosave(true); saveCheckpoint();
+  setTimeout(()=>{ const h=document.getElementById("hubHint"); if(h) h.innerHTML=`<span class="msg-toast">Zurück am Beginn des Abschnitts. Sparta hat sich erholt – dein Ansehen hat gelitten.</span>`; },500);
+}
 function loadLocal(){ try{ const t=localStorage.getItem(SAVE_KEY); if(!t) return null; const d=JSON.parse(t); return d&&d.v?d:null; }catch(e){ return null; } }
-function clearLocal(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+function clearLocal(){ try{ localStorage.removeItem(SAVE_KEY); localStorage.removeItem(CP_KEY); }catch(e){} cpDone=-1; }
 function startAutosave(){ clearInterval(saveTimer); saveTimer=setInterval(()=>autosave(),15000); }
 addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") autosave(); });
 addEventListener("pagehide",()=>autosave());
@@ -6022,7 +6051,7 @@ function applySnapshot(d){
   usedLinks=new Set((d.usedLinks||[]).map(i=>KNOW.chain.pairs[i]).filter(Boolean));
   if(Array.isArray(d.history)) history=d.history; if(has("lastBridge")) lastBridge=d.lastBridge;
   if(obj("mgResults")) mgResults=d.mgResults; if(obj("funnelEntry")) funnelEntry=d.funnelEntry;
-  learned=A2S(d.learned); if(obj("medals")) medals=d.medals; if(has("fireAt")) fireAt=d.fireAt; revolt=!!d.revolt; newBadge=d.newBadge||0;
+  learned=A2S(d.learned); if(obj("medals")) medals=d.medals; if(has("fireAt")) fireAt=d.fireAt; fireN=d.fireN!=null?d.fireN:(d.fireAt!=null&&d.fireAt>=0?1:0); negoAt=d.negoAt!=null?d.negoAt:-1; negoN=d.negoN||0; revolt=!!d.revolt; newBadge=d.newBadge||0;
   built=A2S(d.built); if(has("repute")) repute=d.repute; if(Array.isArray(d.repLog)) repLog=d.repLog; nextWait=d.nextWait||null;
   campDone=A2S(d.campDone); if(Array.isArray(d.queue)) queue=d.queue; if(Array.isArray(d.chron)) chron=d.chron; buildOK=d.buildOK!==false;
   if(has("curYear")) curYear=d.curYear; if(obj("lvl")) lvl=d.lvl; if(has("rations")) rations=d.rations;
@@ -6363,6 +6392,7 @@ function apply(opt){
   const before={...state};
   for(const [k,d] of Object.entries(opt.fx||{})) state[k]=clamp(k,state[k]+d);
   for(const [k,v] of Object.entries(opt.set||{})) state[k]=clamp(k,v);
+  if(before.S>=1&&state.S<1) state.S=1; // Sparta verliert im Krieg nie seinen letzten Homoios – es bleibt Zeit, in der Agoge auszubilden
   const diff={}; for(const k in state) if(state[k]!==before[k]) diff[k]=state[k]-before[k];
   return diff;
 }
@@ -6995,8 +7025,8 @@ async function runKnowledge(key){
   await knowResult(sh,q,key,extra);
 }
 /* Freiwillige Prüfung am Feuer: einmal je Station, Lohn in Silber */
-let fireAt=-1;
-const fireOpen=()=>!tutRunning&&learned.size>=4, fireReady=()=>fireAt!==campDone.size;
+let fireAt=-1, fireN=0; const FIRE_MAX=3;
+const fireOpen=()=>!tutRunning&&learned.size>=4, fireReady=()=>fireAt!==campDone.size||fireN<FIRE_MAX;
 /* Das Feuer der Alten steht als Ort im Stadtbild: Flammen = die Alten warten auf dich */
 const FIRE_AT=[214,238];
 function fireSvg(){ if(!fireOpen()) return ""; const [x,y]=FIRE_AT, on=fireReady();
@@ -7037,7 +7067,7 @@ async function runFire(){
   const sh=knowShell("Am Feuer der Alten","Die Alten prüfen dich");
   if(!K){ sh.body.innerHTML=`<p class="kn-q fade">„Komm wieder, wenn du mehr erlebt hast“, sagen die Alten.</p><div class="kn-act"><button class="btn" id="fNo">Zurück</button></div>`;
     await new Promise(r=>sh.body.querySelector("#fNo").onclick=r); return sh.close(); }
-  sh.body.innerHTML=`<p class="kn-q fade">Die Alten erzählen, was Sparta erlebt hat – und lassen Lücken. Schieß die richtigen Wörter mit dem Katapult hinein.</p><p class="kn-hint">Wer besteht, bekommt bis zu 2 Silber. Nur einmal, bis das Heer wieder ausrückt.</p>
+  sh.body.innerHTML=`<p class="kn-q fade">Die Alten erzählen, was Sparta erlebt hat – und lassen Lücken. Schieß die richtigen Wörter mit dem Katapult hinein.</p><p class="kn-hint">Wer besteht, bekommt bis zu 2 Silber. ${(()=>{ const left=fireAt!==campDone.size?FIRE_MAX:FIRE_MAX-fireN; return left===1?"Ein letztes Mal, bis das Heer wieder ausrückt.":`Noch ${left}-mal, bis das Heer wieder ausrückt.`; })()}</p>
     <div class="kn-act"><button class="btn" id="fGo">Mich stellen</button><button class="mg-link" id="fNo">Lieber zurück</button></div>`;
   const go=await new Promise(r=>{ sh.body.querySelector("#fGo").onclick=()=>r(true); sh.body.querySelector("#fNo").onclick=()=>r(false); });
   if(!go){ await sh.close(); return; }
@@ -7047,7 +7077,7 @@ async function runFire(){
   const back=new Promise(r=>sh.body.querySelector("#fBack").onclick=()=>r("back"));
   const q=await Promise.race([cz,back]);
   if(q==="back"){ tok.dead=true; await sh.close(); const h=document.getElementById("hubHint"); if(h) h.innerHTML=`<span class="msg-toast">Du trittst vom Feuer zurück. Die Alten warten – du kannst es später versuchen.</span>`; return; }
-  fireAt=campDone.size;
+  if(fireAt!==campDone.size){ fireAt=campDone.size; fireN=0; } fireN++;
   const m=medalFor(q), gain={gold:2,silver:1,bronze:0}[m];
   if(gain){ const d=apply({fx:{R:gain}}); updateHUD(d); }
   sh.body.innerHTML=`${wreathSvg(m)}<div class="kn-verdict">${WREATH[m][1]}<small>sagen die Alten</small></div>
@@ -7379,24 +7409,41 @@ function plotSvg(id){
   return `<g class="plot ${afford?"can":""}" data-p="${id}" transform="translate(${x},${y})">${afford?`<circle r="22" cy="-6" class="canring"/>`:""}<rect x="${l?-40:-22}" y="${l?-38:-28}" width="${l?80:44}" height="${l?52:40}" fill="transparent"/>${art}${pips}
     <g class="plqi"><text y="${l?19:16}" text-anchor="middle" class="plotlbl">${l?esc(b.name):"Bauplatz: "+esc(b.name)}</text></g></g>`;
 }
+let negoAt=-1, negoN=0; const NEGO_K=10;
+/* Wie viel Silber braucht Sparta noch für die nächste Station (Kosten, Bauten, Trieren, Homoioi)? */
+function silverNeed(){ const nx=CAMP.find(c=>!campDone.has(c.id)); if(!nx) return 0; let r=(nx.cost&&nx.cost.R)||0;
+  for(const [b,lv] of Object.entries(nx.build||{})) for(let i=L(b);i<lv;i++) r+=BUILD[b].levels[i].cost;
+  if(nx.ships) r+=Math.max(0,nx.ships-state.T)*shipCost().R; if(nx.men) r+=Math.max(0,nx.men-state.S)*drillCost(1).R; return r; }
+/* Gibt es noch andere Wege zu Silber? Feuer der Alten, Waren verkaufen, Seehandel */
+const silverOther=()=>(fireOpen()&&fireReady())||(L("werk")>0&&state.K>=20)||(L("werften")>=2&&state.K>=30);
+const negoUsed=()=>negoAt===campDone.size&&negoN>=1;
+const negoNeed=()=>state.R<silverNeed()&&!silverOther();
+const negoOk=()=>!negoUsed()||negoNeed();
 const NEGO_P={korinth:{name:"Korinth",what:"Bündnisbeitrag der Verbündeten",R:0,D:0},
   delphi:{name:"Delphi",what:"Darlehen aus dem Tempelschatz Apollons",R:1,D:0},
   persien:{name:"Sardes",what:"Gold des Großkönigs – viel, aber teuer",R:3,D:1,from:412}};
 function yearNum(y){ const m=String(y).match(/\d{3}/); return m?+m[0]:432; }
 function negoHtml(){
   const y=yearNum(curYear);
-  const btns=Object.entries(NEGO_P).map(([k,p])=>{ const locked=p.from&&y>p.from;
-    return `<button class="nego-b" data-nego="${k}" ${locked?"disabled":""}>${faceSvg(k,.2,false)}<span><b>Um Silber bitten: ${esc(p.name)}</b><small>${locked?"Persien verhandelt erst nach Athens Niederlage auf Sizilien":esc(p.what)}</small></span></button>`; }).join("");
+  const ok=negoOk(), emerg=negoUsed()&&ok, kornCost=emerg&&state.K<NEGO_K?0:NEGO_K;
+  const btns=Object.entries(NEGO_P).map(([k,p])=>{ const locked=(p.from&&y>p.from)||!ok||state.K<kornCost;
+    return `<button class="nego-b" data-nego="${k}" ${locked?"disabled":""}>${faceSvg(k,.2,false)}<span><b>Um Silber bitten: ${esc(p.name)}</b><small>${p.from&&y>p.from?"Persien verhandelt erst nach Athens Niederlage auf Sizilien":!ok?"Sparta hat in diesem Abschnitt schon gebeten":state.K<kornCost?`Für die Reise fehlen ${NEGO_K} Korn`:esc(p.what)}</small></span></button>`; }).join("");
   const rc=L("gesandte")>=2?3:4, debt=state.D>0, can=state.R>=rc;
-  return `<div class="nego-list">${btns}</div><p class="nego-p" style="margin:6px 2px 8px">Jede Bitte bindet Sparta mit 1–3 Fessel. Bei 10 Fessel ist das Spiel verloren.</p>
+  const note=!ok?`Einmal je Abschnitt schickt der Rat Gesandte. Erneut nur in der Not: wenn das Silber für das Nächste nicht reicht und Feuer der Alten und Handel ausgeschöpft sind.`
+    :emerg?`Notlage: Sparta fehlt Silber, und alle anderen Wege sind ausgeschöpft. Erneut zu bitten kostet Ansehen.`
+    :`Eine Gesandtschaft je Abschnitt. Sie kostet ${NEGO_K} Korn für Reise und Gastgeschenke und bindet Sparta mit 1–3 Fessel. Bei 10 Fessel ist das Spiel verloren.`;
+  return `<div class="nego-list">${btns}</div><p class="nego-p" style="margin:6px 2px 8px">${note}</p>
     <button class="btn act-b ghost" id="repayBtn" ${debt&&can?"":"disabled"}>Schulden tilgen<small>${debt?`${rc} Silber → −1 Fessel`:"Sparta schuldet niemandem etwas"}</small></button>`;
 }
 async function negotiate(pk){
-  const P=NEGO_P[pk];
+  if(!negoOk()) return openBuild("gesandte");
+  const P=NEGO_P[pk], kc=negoUsed()&&state.K<NEGO_K?0:NEGO_K;
   const r=await runMinigame("negotiate",{where:`Gesandtschaft · ${P.name}`,partner:pk,optional:true});
   if(r.cancelled) return openBuild("gesandte");
   const R=Math.max(1,(r.amount?r.amount.R:3)+P.R), D=1+(r.amount?r.amount.D:2)+P.D;
-  const diff=apply({fx:{R,D}}); updateHUD(diff); if(diff.D>0) addRep(-2*diff.D,`Neue Schulden in ${P.name}`); else addRep(1,`Geschickt verhandelt in ${P.name}`);
+  if(negoAt!==campDone.size){ negoAt=campDone.size; negoN=0; } negoN++;
+  const diff=apply({fx:{R,D,K:-kc}}); updateHUD(diff); if(diff.D>0) addRep(-2*diff.D,`Neue Schulden in ${P.name}`); else addRep(1,`Geschickt verhandelt in ${P.name}`);
+  if(negoN>1) addRep(-3*(negoN-1),`Sparta bittet in der Not erneut um Silber (${negoN}. Mal)`);
   history.push({year:curYear,title:"Verhandlung",choice:`${P.name}: +${R} Silber${D?`, +${D} Fessel`:""}`,diff,mg:true});
   chron.push({year:curYear,text:`Spartas Gesandte erbaten Silber in ${P.name}${D?" – und Sparta wurde abhängiger":""}.`});
   const h=document.getElementById("hubHint"); if(h) h.innerHTML=`<span class="msg-toast">${esc(P.name)}: +${R} Silber${D?` · +${D} Fessel`:" · ohne neue Fessel"}</span>`;
@@ -7535,7 +7582,8 @@ function showHub(){
   bindCity(); renderHaushalt();
   window.scrollTo({top:0,behavior:"smooth"});
   if(activeMsg) presentMsg(activeMsg,true); else setTimeout(nextMessage,1600);
-  setTimeout(()=>autosave(),300);
+  setTimeout(()=>{ autosave(); maybeCheckpoint(); },300);
+  if(state.S<=2&&!activeMsg) setTimeout(()=>{ const h=document.getElementById("hubHint"); if(h&&!activeMsg&&!h.textContent.trim()) h.innerHTML=`<span class="msg-toast">Sparta hat kaum noch Homoioi. ${L("agoge")?"Bilde in der Agoge neue aus.":"Errichte die Agoge, um neue auszubilden."}</span>`; },900);
   setTimeout(buildHint,2600);
 }
 function renderYearlineYear(y){ const m=String(y).match(/\d{3}/); if(!m) return; const yy=+m[0], pct=Math.max(0,Math.min(100,(431-yy)/27*100));
@@ -7752,7 +7800,7 @@ function resetGame(){
   track=[]; visited=new Set(); picked=new Set(); usedLinks=new Set(); history=[]; lastBridge=null; mgResults={}; funnelEntry={}; learned=new Set(); medals={}; fireAt=-1; revolt=false; lastFocus=null; newBadge=0; built=new Set();
   repute=50; repLog=[]; departing=false; nextWait=null; campDone=new Set();
   queue=[]; chron=[]; buildOK=true; activeMsg=null; curYear="432"; clearInterval(hubTimer); lvl={}; rations="knapp"; messVill=null; messBusy=false; kAcc=0; uAcc=0; hungerCool=0; hungerBusy=false; revoltBusy=false; startGrain(); leagueReady=true; donors=0; hungerCount=0; mapPrevOwn=null; seenFeat=new Set(); gameOver=false; hubVisits=0; remindDone=0;
-  tutSeen.clear(); hinted.clear(); drill=null; DUEL_DONE=false; sunYear={y:null,on:false}; seasonNo=0; negoSeason=-1; mapChanges=[]; lastMsg=null;
+  tutSeen.clear(); hinted.clear(); drill=null; DUEL_DONE=false; sunYear={y:null,on:false}; seasonNo=0; negoSeason=-1; negoAt=-1; negoN=0; fireN=0; mapChanges=[]; lastMsg=null;
   initMap(); buildHUD(); updateBadge(); renderYearline(GAME.start);
 }
 function newGame(){ resetGame(); startAutosave(); intro(); }
