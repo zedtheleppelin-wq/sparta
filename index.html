@@ -5937,17 +5937,22 @@ function duelScene(def,area){
       const g=c.createRadialGradient(W/2,EYE.y+30,40,W/2,EYE.y+30,420); g.addColorStop(0,"#5a3a1c"); g.addColorStop(.45,"#2a1a0c"); g.addColorStop(1,"#080402");
       c.fillStyle=g; c.fill("evenodd");
       c.strokeStyle="rgba(214,160,86,.75)"; c.lineWidth=3; c.stroke(); c.restore(); }
-    /* Richtungshilfe: woher der Angriff kommt – leuchtet stark, sobald pariert werden kann */
+    /* Richtungshilfe: zeigt die Wischbewegung, mit der man pariert – leuchtet, sobald es Zeit ist */
     function cue(){ const mk=HOPLIT_ANIM.clips[clip].m, fr=f+1, now=fr>=mk.fenster-1.5&&fr<=mk.treffer+1.5;
-      const al=now?.8+.2*Math.sin(t*18):.5, col=now?`rgba(255,236,160,${al})`:`rgba(255,244,220,${al})`, cy=EYE.y+EYE.h/2+20;
-      c.save(); c.shadowColor="rgba(0,0,0,.9)"; c.shadowBlur=8; c.fillStyle=col; c.strokeStyle=col; c.lineWidth=now?9:6; c.lineCap="round"; c.lineJoin="round";
-      const tri=(x,y,ang,s)=>{ c.save(); c.translate(x,y); c.rotate(ang); c.beginPath(); c.moveTo(s,0); c.lineTo(-s*.6,-s*.75); c.lineTo(-s*.6,s*.75); c.closePath(); c.fill(); c.restore(); };
-      if(clip==="hieb_links"||clip==="hieb_rechts"){ const L=clip==="hieb_links", x0=L?14:W-14, dir=L?1:-1;
-        c.beginPath(); c.arc(L?-40:W+40,cy,96,L?-.75:Math.PI+.75,L?.75:Math.PI-.75,!L); c.stroke();
-        tri(x0+dir*42,cy+62,dir>0?.9:Math.PI-.9,18); cLabel(c,L?"‹ Hieb von links":"Hieb von rechts ›",L?78:W-78,cy-84,PAL.cream,15); }
-      else if(clip==="stoss_mitte"){ c.beginPath(); c.arc(W/2,cy,26,0,6.283); c.stroke(); c.beginPath(); c.arc(W/2,cy,6,0,6.283); c.fill();
-        tri(W/2-60,cy,Math.PI,14); tri(W/2+60,cy,0,14); cLabel(c,"Stoß – zur Seite",W/2,cy-46,PAL.cream,15); }
-      else if(clip==="stoss_tief"){ const y=H-150; c.beginPath(); c.moveTo(W/2,y+50); c.lineTo(W/2,y-10); c.stroke(); tri(W/2,y-22,-Math.PI/2,18); cLabel(c,"Stoß tief – hoch",W/2,y+74,PAL.cream,15); }
+      const al=now?.85+.15*Math.sin(t*18):.55, col=now?`rgba(255,236,160,${al})`:`rgba(255,244,220,${al})`;
+      const dirs={hieb_links:["l"],hieb_rechts:["r"],stoss_tief:["u"],stoss_mitte:["l","r"]}[clip]||[];
+      const txt={hieb_links:"Hieb von links – wisch nach links",hieb_rechts:"Hieb von rechts – wisch nach rechts",stoss_tief:"Stoß nach den Beinen – wisch nach oben",stoss_mitte:"Stoß – wisch zur Seite"}[clip];
+      const cx=W/2, cy=H-175, len=now?78:64;
+      c.save(); c.shadowColor="rgba(0,0,0,.95)"; c.shadowBlur=10; c.fillStyle=col; c.strokeStyle=col; c.lineCap="round"; c.lineJoin="round";
+      /* Finger-Punkt und Wischpfeil(e) */
+      c.beginPath(); c.arc(cx,cy,11,0,6.283); c.fill();
+      dirs.forEach(dd=>{ const v={l:[-1,0],r:[1,0],u:[0,-1]}[dd], ex=cx+v[0]*len, ey=cy+v[1]*len;
+        c.lineWidth=now?14:10; c.beginPath(); c.moveTo(cx+v[0]*16,cy+v[1]*16); c.lineTo(ex,ey); c.stroke();
+        const a=Math.atan2(v[1],v[0]), s=now?26:20; c.beginPath(); c.moveTo(ex+Math.cos(a)*s,ey+Math.sin(a)*s);
+        c.lineTo(ex+Math.cos(a+2.4)*s,ey+Math.sin(a+2.4)*s); c.lineTo(ex+Math.cos(a-2.4)*s,ey+Math.sin(a-2.4)*s); c.closePath(); c.fill(); });
+      c.shadowBlur=0; c.fillStyle="rgba(20,10,5,.78)"; const tw=Math.min(W-20,c.measureText?W-40:W-40); c.fillRect((W-tw)/2,cy+44,tw,30);
+      cLabel(c,txt,cx,cy+64,now?"#ffe9a8":PAL.cream,15);
+      if(now) cLabel(c,"JETZT!",cx,cy-48,"#ffe9a8",20);
       c.restore(); }
     function draw(){ c.setTransform(S,0,0,S,0,0);
       const g0=c.createLinearGradient(0,0,0,H); g0.addColorStop(0,"#e7a067"); g0.addColorStop(.6,"#c4622d"); g0.addColorStop(1,"#8a3e18"); c.fillStyle=g0; c.fillRect(0,0,W,H);
