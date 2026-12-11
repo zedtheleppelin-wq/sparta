@@ -2591,7 +2591,7 @@ function cityStreamSvg(){
       <g class="plq" transform="translate(192,85)"><g class="plqi"><rect x="-38" y="-11" width="76" height="15" rx="2"/><text y="0.5" text-anchor="middle">Kornstrom: ${["zu","halb","offen"][v]}</text></g></g>
     </g></g>`;
 }
-let harvAt=-1, harvN=0;
+let harvAt=-1, harvN=0, harvT=[];
 
 /* ================== MESSENIEN: wachsende Felder ================== */
 const MV_POS=[{n:"Pharai",x:81,y:182,f:[21,166,119,32],h:[80,140]},{n:"Thuria",x:215,y:197,f:[154,180,123,35],h:[218,156]},{n:"Stenyklaros",x:363,y:182,f:[298,165,130,34],h:[356,140]},{n:"Andania",x:512,y:204,f:[447,187,131,35],h:[494,162]}];
@@ -2659,7 +2659,7 @@ async function collectVillage(i){
   if(res.cancelled){ fx.innerHTML=""; messBusy=false; redrawMess(); return; }
   const gain=Math.max(2,res.amount||0);
   v.grow=0; v.hit=25;
-  const b=state.K; state.K=Math.min(GAME.vars.K.max,state.K+gain); updateHUD({K:state.K-b}); if(harvAt!==campDone.size){ harvAt=campDone.size; harvN=0; } harvN++; const uAdd=GRAIN.uPerHarvest+.35*Math.max(0,harvN-2); uAcc+=uAdd; if(harvN===3) setTimeout(()=>{ const h=document.getElementById("hubHint"); if(h) h.innerHTML=`<span class="msg-toast">Die Heloten murren: So viel Ernte in so kurzer Zeit schürt die Unruhe.</span>`; },2600);
+  const b=state.K; state.K=Math.min(GAME.vars.K.max,state.K+gain); updateHUD({K:state.K-b}); const nowT=Date.now(); harvT=harvT.filter(x=>nowT-x<180000); harvT.push(nowT); harvN=harvT.length; const uAdd=Math.min(.75,GRAIN.uPerHarvest+.12*Math.max(0,harvN-3)); uAcc+=uAdd; if(harvN===5) setTimeout(()=>{ const h=document.getElementById("hubHint"); if(h) h.innerHTML=`<span class="msg-toast">Die Heloten murren: So viel Ernte in so kurzer Zeit schürt die Unruhe.</span>`; },2600);
   if(uAcc>=1){ uAcc-=1; bumpU(1); }
   history.push({year:curYear,title:"Messenien",choice:`Ernte aus ${v.n}`,diff:{K:state.K-b}});
   const back=`M${v.h[0]+30},${v.h[1]+6} Q${v.x+40},140 ${v.x+50},126 L600,120`;
