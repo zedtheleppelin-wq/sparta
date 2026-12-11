@@ -1270,6 +1270,10 @@ html:not(.can-skip) #prSkip,html:not(.can-skip) #cineSkip,html:not(.can-skip) .c
 .rc-y{display:block;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}.rc-i b{font-weight:normal;color:#f3d79a;display:block}.rc-t{font-size:.92rem;opacity:.88}
 .rc-more{font-size:.85rem;color:var(--muted);margin:2px 0 4px}
 .rc-next{border:1px solid var(--bronze);border-radius:6px;padding:8px 12px;margin:6px 0 4px;color:#f3d79a}.rc-next small{display:block;font-size:.66rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.mg-weak{color:#ffb4a8;text-align:center;font-size:.9rem;margin:8px 4px 2px}
+.bm-t tr td:nth-child(n+6){text-align:right;width:7%}.bm-t th:nth-child(n+6){text-align:right}.bm-t tr td:nth-child(5),.bm-t th:nth-child(5){text-align:left;width:auto}
+.bm-rep{width:14%}.bm-rep b{font-weight:normal;font-size:1.9rem;color:#f3d79a;line-height:1}.bm-rbar{height:6px;margin-top:4px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden}.bm-rbar i{display:block;height:100%;background:#d9a85a}
+.bm-t tbody tr:nth-child(1) .bm-rk{color:#f3d79a;font-size:1.5rem}
 </style>
 </head>
 <body>
@@ -2587,6 +2591,7 @@ function cityStreamSvg(){
       <g class="plq" transform="translate(192,85)"><g class="plqi"><rect x="-38" y="-11" width="76" height="15" rx="2"/><text y="0.5" text-anchor="middle">Kornstrom: ${["zu","halb","offen"][v]}</text></g></g>
     </g></g>`;
 }
+let harvAt=-1, harvN=0;
 
 /* ================== MESSENIEN: wachsende Felder ================== */
 const MV_POS=[{n:"Pharai",x:81,y:182,f:[21,166,119,32],h:[80,140]},{n:"Thuria",x:215,y:197,f:[154,180,123,35],h:[218,156]},{n:"Stenyklaros",x:363,y:182,f:[298,165,130,34],h:[356,140]},{n:"Andania",x:512,y:204,f:[447,187,131,35],h:[494,162]}];
@@ -2654,7 +2659,7 @@ async function collectVillage(i){
   if(res.cancelled){ fx.innerHTML=""; messBusy=false; redrawMess(); return; }
   const gain=Math.max(2,res.amount||0);
   v.grow=0; v.hit=25;
-  const b=state.K; state.K=Math.min(GAME.vars.K.max,state.K+gain); updateHUD({K:state.K-b}); uAcc+=GRAIN.uPerHarvest;
+  const b=state.K; state.K=Math.min(GAME.vars.K.max,state.K+gain); updateHUD({K:state.K-b}); if(harvAt!==campDone.size){ harvAt=campDone.size; harvN=0; } harvN++; const uAdd=GRAIN.uPerHarvest+.35*Math.max(0,harvN-2); uAcc+=uAdd; if(harvN===3) setTimeout(()=>{ const h=document.getElementById("hubHint"); if(h) h.innerHTML=`<span class="msg-toast">Die Heloten murren: So viel Ernte in so kurzer Zeit schürt die Unruhe.</span>`; },2600);
   if(uAcc>=1){ uAcc-=1; bumpU(1); }
   history.push({year:curYear,title:"Messenien",choice:`Ernte aus ${v.n}`,diff:{K:state.K-b}});
   const back=`M${v.h[0]+30},${v.h[1]+6} Q${v.x+40},140 ${v.x+50},126 L600,120`;
@@ -3006,8 +3011,10 @@ async function runPruef(id,n,stakes,minScore){
   const st=below?{head:`Nicht bestanden – nur ${score} von mindestens ${minScore} Punkten`,lines:["Die Ephoren lassen das Heer nicht ausrücken.","Du kehrst in die Polis zurück und kannst es erneut versuchen – deine Vorräte bekommst du zurück."],bad:true}:stakes?stakes(res):null;
   sh.body.innerHTML=`${wreathSvg(m)}<div class="kn-verdict">${WREATH[m][1]}<small>sagen die Ephoren</small></div>
     ${st?`<div class="mg-stakes ${st.bad?"bad":""}"><div class="ms-h">${esc(st.head)}:</div><ul>${st.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>${st.note?`<p>${esc(st.note)}</p>`:""}</div>`:""}
+    ${!below&&score<50?`<p class="mg-weak">Dein Ansehen als Polemarch sinkt um ${Math.ceil((50-score)/10)}.</p>`:""}
     <div class="kn-act"><button class="btn" id="pOk">${below?"Zurück in die Polis":"Ergebnis annehmen"}</button></div>`;
   await new Promise(r=>{ sh.body.querySelector("#pOk").onclick=r; });
+  if(!below&&score<50&&typeof addRep==="function") addRep(-Math.ceil((50-score)/10),`Schwache Prüfung: ${P.title}`);
   await sh.close();
   return res;
 }
@@ -3500,8 +3507,8 @@ function mgMods(id){
     if(id==="fleet_muster"){ m.life=(m.life||1)*1.1; add(true,"Werften von Gytheion: Die Schiffe liegen schon bereit."); }
     if(id==="arginusen_flight"){ m.life=(m.life||1)*1.08; add(true,"Werften von Gytheion: wendige, neue Rümpfe."); }
   }
-  if(id==="harvest_sickle"){ if(state.U>=6){ m.spd=(m.spd||0)+.2; add(false,"Unruhe unter den Heloten: Die Halme schießen hastig hoch, schnell schneiden."); }
-    if(built.has("garnison")){ m.spd=(m.spd||0)-.07*L("garnison"); add(true,`Garnisonen (Stufe ${L("garnison")}): ruhige Arbeit, die Halme wachsen gleichmäßiger.`); } }
+  if(id==="harvest_sickle"){ if(state.U>=6){ m.win=(m.win||0)-(state.U>=8?.6:.4); add(false,"Unruhe unter den Heloten: Die Felder werden nachlässig bestellt – die Ähren verdorren schneller."); }
+    if(built.has("garnison")){ m.win=(m.win||0)+.2*L("garnison"); add(true,`Garnisonen (Stufe ${L("garnison")}): ruhige Arbeit, die Ähren bleiben länger reif.`); } }
   if(id==="negotiate"){ if(built.has("gesandte")){ m.time=(m.time||0)+.15*L("gesandte"); add(true,`Gesandtschaft (Stufe ${L("gesandte")}): erfahrene Redner, mehr Zeit.`); }
     if(D>=5){ m.time=(m.time||0)-.15; add(false,"Schon tief in fremder Schuld: Die Geduld der Geldgeber ist kurz."); } }
   if(id==="march_column"){ if(state.S>=7){ m.men=2; add(true,"Viele Homoioi: zwei Spartiaten mehr in der Kolonne."); } if(state.S<=3){ m.men=-3; add(false,"Wenige Homoioi: eine kleine Kolonne."); }
@@ -3840,12 +3847,14 @@ function runMinigame(id, ctx={}){
         box.insertAdjacentHTML("beforeend",`<div class="mg-result"><div class="mg-verdict ${r.success?"ok":"bad"}">${must?"Game Over":def.type==="harvest"?(r.amount>=22?"Reiche Ernte":r.amount>=12?"Gute Ernte":"Magere Ernte"):def.type==="words"?(r.score>=80?"Glänzende Rede":r.score>=50?"Gute Verhandlung":"Zähe Verhandlung"):(r.success?"Gelungen":"Misslungen")}</div>
           ${flav?`<p class="mg-intro" style="text-align:center;font-style:italic">${esc(flav)}</p>`:""}</div>`);
         const o=panel.parentNode; let closed=false;
-        const close=()=>{ if(closed) return; closed=true; o.style.animation="bgOut .45s ease forwards"; setTimeout(()=>{o.remove(); resolve(result);},430); };
+        const weakP=(!below&&!must&&!def.demo&&!ctx.demo&&!ctx.noRetry&&!["harvest","words"].includes(def.type)&&r.score<50&&typeof addRep==="function"&&typeof state!=="undefined"&&state)?Math.ceil((50-r.score)/10):0;
+        const close=()=>{ if(closed) return; closed=true; if(weakP) addRep(-weakP,`Schwaches Ergebnis hingenommen: ${def.title}`); o.style.animation="bgOut .45s ease forwards"; setTimeout(()=>{o.remove(); resolve(result);},430); };
         const cost=2+tries, canRetry=!ctx.noRetry&&!["harvest","words"].includes(def.type)&&r.score<100, hasR=state&&state.R>=cost;
         const retry=canRetry?(hasR?`<button class="btn ghost" id="mgRetry">↺ Noch einmal versuchen · ${cost} Silber</button>`:`<p class="mg-noretry">Kein Silber für einen neuen Versuch – Sparta muss mit diesem Ergebnis leben.</p>`):"";
         if(must){ box.insertAdjacentHTML("beforeend",`<div class="mg-stakes bad"><div class="ms-h">Dieses Ergebnis kann nicht angenommen werden</div><p>${esc(def.mustWinTxt||"So ist es nicht gewesen – diese Niederlage kann Sparta nicht hinnehmen.")} Versuch es erneut, oder kehre in die Polis zurück und rüste dich neu – deine Vorräte bekommst du zurück.</p></div>`); }
         else if(below){ box.insertAdjacentHTML("beforeend",`<div class="mg-stakes bad"><div class="ms-h">Zurückgeschlagen – nur ${r.score} von mindestens ${ctx.minScore} Punkten:</div><p>So kann Sparta nicht weiter. Die Geschichte geht erst weiter, wenn du die Aufgabe bestehst. Du kehrst in die Polis zurück und kannst dich neu rüsten – deine Vorräte bekommst du zurück.</p></div>`); }
         else if(ctx.stakes){ try{ const st=ctx.stakes(r); box.insertAdjacentHTML("beforeend",`<div class="mg-stakes ${st.bad?"bad":""}"><div class="ms-h">${esc(st.head)}:</div><ul>${st.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>${st.note?`<p>${esc(st.note)}</p>`:""}${st.bad&&canRetry&&hasR?`<p class="ms-try">Ein neuer Versuch könnte Leben retten.</p>`:""}</div>`); }catch(e){} }
+        if(weakP) box.insertAdjacentHTML("beforeend",`<p class="mg-weak">Nimmst du dieses Ergebnis an, sinkt dein Ansehen als Polemarch um ${weakP}.</p>`);
         box.insertAdjacentHTML("beforeend",`<div class="kn-act mg-end">${retry}<button class="${canRetry&&hasR&&!below?"btn":"mg-link"}" id="mgNext">${below?"Zurück in die Polis":canRetry&&hasR?"Ergebnis annehmen":"weiter ›"}</button></div>`); box.querySelector("#mgNext").onclick=close;
         { const stg=area.querySelector(".mg-stage"); if(stg&&stg.clientHeight>160){ stg.classList.add("has-over"); stg.appendChild(box); if(box.scrollHeight>stg.clientHeight+2){ stg.classList.remove("has-over"); box.classList.add("flat"); area.appendChild(box); } } else { box.classList.add("flat"); area.appendChild(box); } }
         const rb=box.querySelector("#mgRetry"); if(rb) rb.onclick=()=>{ if(state.R<cost) return; tries++;
@@ -3957,9 +3966,11 @@ function harvestScene(def,area){
         c.strokeStyle=ripe?"rgba(233,184,79,.9)":"rgba(26,15,8,.6)"; c.lineWidth=.8; c.beginPath(); c.moveTo(-4,yy-4); c.lineTo(-9,yy-16); c.moveTo(4,yy-6); c.lineTo(9,yy-18); c.stroke(); }
       c.restore(); }
     const P=e=>{ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H,t:0}; };
-    if(!demo){ cv.onpointerdown=e=>{ e.preventDefault(); cv.setPointerCapture&&cv.setPointerCapture(e.pointerId); drag=P(e); trail=[drag]; };
-      cv.onpointermove=e=>{ if(!drag) return; e.preventDefault(); const p=P(e); slash(drag,p); drag=p; trail.push(p); if(trail.length>14) trail.shift(); };
-      cv.onpointerup=cv.onpointercancel=()=>{ drag=null; };
+    /* nur EIN Finger zählt; Sprünge (zweiter Finger, Teleport) schneiden nicht */
+    let pid=null; const MAXJ=W*.18;
+    if(!demo){ cv.onpointerdown=e=>{ e.preventDefault(); if(pid!==null&&pid!==e.pointerId) return; pid=e.pointerId; cv.setPointerCapture&&cv.setPointerCapture(e.pointerId); drag=P(e); trail=[drag]; };
+      cv.onpointermove=e=>{ if(!drag||e.pointerId!==pid) return; e.preventDefault(); const p=P(e); if(Math.hypot(p.x-drag.x,p.y-drag.y)<=MAXJ) slash(drag,p); drag=p; trail.push(p); if(trail.length>14) trail.shift(); };
+      cv.onpointerup=cv.onpointercancel=e=>{ if(e.pointerId!==pid) return; drag=null; pid=null; };
       const stopScroll=e=>{ if(e.cancelable) e.preventDefault(); }; cv.addEventListener("touchstart",stopScroll,{passive:false}); cv.addEventListener("touchmove",stopScroll,{passive:false}); }
   });
 }
@@ -6024,7 +6035,7 @@ function snapshot(){
   const pairs=KNOW.chain.pairs;
   return {v:SAVE_VER, at:Date.now(), sum:saveSummary(),
     state, track, visited:S2A(visited), picked:S2A(picked), usedLinks:S2A(usedLinks).map(p=>pairs.indexOf(p)).filter(i=>i>=0),
-    history, lastBridge, mgResults, funnelEntry, learned:S2A(learned), medals, fireAt, fireN, negoAt, negoN, revolt, newBadge, built:S2A(built),
+    history, lastBridge, mgResults, funnelEntry, learned:S2A(learned), medals, fireAt, fireN, negoAt, negoN, seaTrade, harvAt, harvN, revolt, newBadge, built:S2A(built),
     repute, repLog, nextWait, campDone:S2A(campDone), queue, chron, buildOK,
     active:activeMsg&&activeMsg.item?{item:activeMsg.item,prepared:!!activeMsg.prepared,place:activeMsg.m&&activeMsg.m.place}:null,
     curYear, lvl, rations, kAcc, uAcc, hungerCool, hungerCount, leagueReady, donors, mapPrevOwn, mapOwn, mapChanges,
@@ -6065,7 +6076,7 @@ function applySnapshot(d){
   usedLinks=new Set((d.usedLinks||[]).map(i=>KNOW.chain.pairs[i]).filter(Boolean));
   if(Array.isArray(d.history)) history=d.history; if(has("lastBridge")) lastBridge=d.lastBridge;
   if(obj("mgResults")) mgResults=d.mgResults; if(obj("funnelEntry")) funnelEntry=d.funnelEntry;
-  learned=A2S(d.learned); if(obj("medals")) medals=d.medals; if(has("fireAt")) fireAt=d.fireAt; fireN=d.fireN!=null?d.fireN:(d.fireAt!=null&&d.fireAt>=0?1:0); negoAt=d.negoAt!=null?d.negoAt:-1; negoN=d.negoN||0; revolt=!!d.revolt; newBadge=d.newBadge||0;
+  learned=A2S(d.learned); if(obj("medals")) medals=d.medals; if(has("fireAt")) fireAt=d.fireAt; fireN=d.fireN!=null?d.fireN:(d.fireAt!=null&&d.fireAt>=0?1:0); negoAt=d.negoAt!=null?d.negoAt:-1; negoN=d.negoN||0; seaTrade=d.seaTrade||null; harvAt=d.harvAt!=null?d.harvAt:-1; harvN=d.harvN||0; revolt=!!d.revolt; newBadge=d.newBadge||0;
   built=A2S(d.built); if(has("repute")) repute=d.repute; if(Array.isArray(d.repLog)) repLog=d.repLog; nextWait=d.nextWait||null;
   campDone=A2S(d.campDone); if(Array.isArray(d.queue)) queue=d.queue; if(Array.isArray(d.chron)) chron=d.chron; buildOK=d.buildOK!==false;
   if(has("curYear")) curYear=d.curYear; if(obj("lvl")) lvl=d.lvl; if(has("rations")) rations=d.rations;
@@ -6259,15 +6270,15 @@ async function beamerScreen(){
   root.innerHTML=`<header class="bm-head"><div><div class="bm-kick">Lakedaimon · Klassenraum</div><div class="bm-room">${room.slice(0,3)} ${room.slice(3)}</div>
       <div class="bm-link">${esc(link.replace(/^https?:\/\//,""))}</div></div>
       <div class="bm-btns"><button class="mg-link" id="bmClear">Raum leeren</button><button class="mg-link" id="bmNew">Neuer Raum</button></div></header>
-    <table class="bm-t"><thead><tr><th></th><th>Name</th><th>Station</th><th class="bm-bar-h">Fortschritt</th><th>Silber</th><th>Korn</th><th>Homoioi</th><th>Trieren</th><th>Ansehen</th></tr></thead><tbody id="bmRows"></tbody></table>
+    <table class="bm-t"><thead><tr><th></th><th>Name</th><th class="bm-rep-h">Ansehen</th><th>Station</th><th class="bm-bar-h">Fortschritt</th><th>Silber</th><th>Korn</th><th>Homoioi</th><th>Trieren</th></tr></thead><tbody id="bmRows"></tbody></table>
     <div class="bm-empty" id="bmEmpty">Noch niemand im Raum. Beim Spielstart den Raumcode eingeben.</div>`;
   const rows=root.querySelector("#bmRows"), empty=root.querySelector("#bmEmpty");
-  const draw=list=>{ list.sort((a,b)=>(b.pr-a.pr)||(b.rep-a.rep)||(a.t-b.t)); empty.style.display=list.length?"none":"";
+  const draw=list=>{ list.sort((a,b)=>(b.rep-a.rep)||(b.pr-a.pr)||(a.t-b.t)); empty.style.display=list.length?"none":"";
     rows.innerHTML=list.map((p,i)=>{ const idle=Date.now()-p.t>180000;
-      return `<tr class="${idle?"idle":""}${p.done?" done":""}"><td class="bm-rk">${i+1}</td><td class="bm-n">${esc(p.n)}</td>
+      return `<tr class="${idle?"idle":""}${p.done?" done":""}"><td class="bm-rk">${i+1}</td><td class="bm-n">${esc(p.n)}</td><td class="bm-rep"><b>${p.rep}</b><div class="bm-rbar"><i style="width:${Math.max(0,Math.min(100,p.rep))}%"></i></div></td>
         <td class="bm-st"><span>${esc(p.yr?p.yr+" v. Chr.":"")}</span>${esc(p.done?"Krieg beendet":p.st)}</td>
         <td><div class="bm-bar"><i style="width:${Math.round((p.pr||0)*100)}%"></i></div></td>
-        <td>${p.R}</td><td>${p.K}</td><td>${p.S}</td><td>${p.T}</td><td>${p.rep}</td></tr>`; }).join(""); };
+        <td>${p.R}</td><td>${p.K}</td><td>${p.S}</td><td>${p.T}</td></tr>`; }).join(""); };
   const poll=async()=>{ try{ draw(await fsList(`rooms/${room}/players`)); }catch(e){} };
   poll(); timer=setInterval(poll,6000);
   root.querySelector("#bmClear").onclick=async()=>{ if(!confirm("Alle Spielenden aus diesem Raum entfernen? Ihre Spielstände bleiben erhalten.")) return;
@@ -7443,13 +7454,13 @@ function plotSvg(id){
   return `<g class="plot ${afford?"can":""}" data-p="${id}" transform="translate(${x},${y})">${afford?`<circle r="22" cy="-6" class="canring"/>`:""}<rect x="${l?-40:-22}" y="${l?-38:-28}" width="${l?80:44}" height="${l?52:40}" fill="transparent"/>${art}${pips}
     <g class="plqi"><text y="${l?19:16}" text-anchor="middle" class="plotlbl">${l?esc(b.name):"Bauplatz: "+esc(b.name)}</text></g></g>`;
 }
-let negoAt=-1, negoN=0; const NEGO_K=10;
+let negoAt=-1, negoN=0, seaTrade=null; const NEGO_K=10;
 /* Wie viel Silber braucht Sparta noch für die nächste Station (Kosten, Bauten, Trieren, Homoioi)? */
 function silverNeed(){ const nx=CAMP.find(c=>!campDone.has(c.id)); if(!nx) return 0; let r=(nx.cost&&nx.cost.R)||0;
   for(const [b,lv] of Object.entries(nx.build||{})) for(let i=L(b);i<lv;i++) r+=BUILD[b].levels[i].cost;
   if(nx.ships) r+=Math.max(0,nx.ships-state.T)*shipCost().R; if(nx.men) r+=Math.max(0,nx.men-state.S)*drillCost(1).R; return r; }
 /* Gibt es noch andere Wege zu Silber? Feuer der Alten, Waren verkaufen, Seehandel */
-const silverOther=()=>(fireOpen()&&fireReady())||(L("werk")>0&&state.K>=20)||(L("werften")>=2&&state.K>=30);
+const silverOther=()=>(fireOpen()&&fireReady())||(L("werk")>0&&state.K>=30);
 const negoUsed=()=>negoAt===campDone.size&&negoN>=1;
 const negoNeed=()=>state.R<silverNeed()&&!silverOther();
 const negoOk=()=>!negoUsed()||negoNeed();
@@ -7497,9 +7508,9 @@ async function buildShips(){ const sc=shipCost();
   const h=document.getElementById("hubHint"); if(h) h.innerHTML=`<span class="msg-toast">Gytheion: ${n} ${n===1?"Triere":"Trieren"} vom Stapel · Sparta hat jetzt ${state.T}</span>`;
   renderHaushalt&&renderHaushalt(); }
 const BUILD_ACT={
-  werk:l=>({title:"Waren der Periöken verkaufen",text:"Eisen, Waffen und Purpur aus Lakonien gehen an Händler – gegen Silber. Die Arbeiter wollen dafür Korn.",cost:{K:20},gain:{R:l>=2?5:3},chron:"Sparta verkaufte Waren der Periöken."}),
+  werk:l=>({title:"Waren der Periöken verkaufen",text:"Eisen, Waffen und Purpur aus Lakonien gehen an Händler – gegen Silber. Die Arbeiter wollen dafür Korn.",cost:{K:30},gain:{R:l>=2?3:2},chron:"Sparta verkaufte Waren der Periöken."}),
   garnison:l=>({title:"Messenien befrieden",text:"Die Garnisonen ziehen durch die Dörfer und verteilen Korn an die Heloten. Für eine Weile wird es ruhiger.",cost:{K:20},gain:{U:l>=2?-3:-2},rep:1,chron:"Die Garnisonen beruhigten Messenien."}),
-  werften:l=>l>=2?({title:"Seehandel",text:"Die Schiffe aus Gytheion fahren Korn nach Kreta und Kythera und bringen Silber zurück.",cost:{K:30},gain:{R:5},chron:"Schiffe aus Gytheion trieben Handel."}):null
+  werften:l=>l>=2?({title:"Seehandel",text:"Die Schiffe aus Gytheion fahren Korn nach Kreta und Kythera und bringen Silber zurück.",cost:{K:40},gain:{R:8},delay:true,chron:"Schiffe aus Gytheion liefen mit Korn aus."}):null
 };
 function openBuild(id){ if(!bOpen(id)) return; if(isNew("build")){ seenFeat.add("build"); setTimeout(renderUnlocks,50); }
   const b=BUILD[id], l=L(id), next=b.levels[l], afford=next&&state.R>=next.cost;
@@ -7519,9 +7530,10 @@ function openBuild(id){ if(!bOpen(id)) return; if(isNew("build")){ seenFeat.add(
     add(actBtn("shipBtn","Eine Schicht in der Werft",`${sc.R} Silber + ${sc.K} Korn · Sparta hat ${state.T} ${state.T===1?"Triere":"Trieren"}${nx?`, „${nx.title}“ braucht ${nx.ships}`:""}`,ok));
     sh.body.querySelector("#shipBtn").onclick=async()=>{ if(state.R<sc.R||state.K<sc.K) return; await sh.close(); buildShips(); }; }
   const act=l?BUILD_ACT[id]&&BUILD_ACT[id](l):null;
-  if(act){ const ok=Object.entries(act.cost).every(([k,v])=>state[k]>=v), costT=Object.entries(act.cost).map(([k,v])=>`${v} ${GAME.vars[k].label}`).join(" + "), gainT=Object.entries(act.gain).map(([k,v])=>`${v>0?"+":"−"}${Math.abs(v)} ${GAME.vars[k].label}`).join(" · ");
-    add(actBtn("actBtn",act.title,`${costT} → ${gainT}`,ok));
-    sh.body.querySelector("#actBtn").onclick=()=>{ if(!Object.entries(act.cost).every(([k,v])=>state[k]>=v)) return; const fx={...act.gain}; for(const [k,v] of Object.entries(act.cost)) fx[k]=(fx[k]||0)-v;
+  if(act){ const away=act.delay&&seaTrade, ok=!away&&Object.entries(act.cost).every(([k,v])=>state[k]>=v), costT=Object.entries(act.cost).map(([k,v])=>`${v} ${GAME.vars[k].label}`).join(" + "), gainT=Object.entries(act.gain).map(([k,v])=>`${v>0?"+":"−"}${Math.abs(v)} ${GAME.vars[k].label}`).join(" · ");
+    add(actBtn("actBtn",act.title,away?"Die Schiffe sind unterwegs – sie kehren nach der nächsten Station zurück":act.delay?`${costT} → ${gainT} · kommt erst nach der nächsten Station an`:`${costT} → ${gainT}`,ok));
+    sh.body.querySelector("#actBtn").onclick=()=>{ if(away||!Object.entries(act.cost).every(([k,v])=>state[k]>=v)) return; const fx=act.delay?{}:{...act.gain}; for(const [k,v] of Object.entries(act.cost)) fx[k]=(fx[k]||0)-v;
+      if(act.delay) seaTrade={R:act.gain.R,at:campDone.size};
       const d=apply({fx}); updateHUD(d); if(act.rep) addRep(act.rep,act.title); chron.push({year:curYear,text:act.chron}); history.push({year:curYear,title:b.name,choice:act.title,diff:d});
       sh.close().then(()=>openBuild(id)); }; }
   if(!acts.children.length) acts.remove();
@@ -7617,6 +7629,8 @@ function showHub(){
   window.scrollTo({top:0,behavior:"smooth"});
   if(activeMsg) presentMsg(activeMsg,true); else setTimeout(nextMessage,1600);
   setTimeout(()=>{ autosave(); maybeCheckpoint(); },300);
+  if(seaTrade&&campDone.size>seaTrade.at){ const g=seaTrade.R; seaTrade=null; setTimeout(()=>{ const d=apply({fx:{R:g}}); updateHUD(d); chron.push({year:curYear,text:"Die Schiffe aus Gytheion kehrten mit Silber zurück."});
+    const h=document.getElementById("hubHint"); if(h) h.innerHTML=`<span class="msg-toast">Die Schiffe sind zurück! Der Seehandel bringt +${g} Silber.</span>`; autosave(true); },1200); }
   if(state.S<=2&&!activeMsg) setTimeout(()=>{ const h=document.getElementById("hubHint"); if(h&&!activeMsg&&!h.textContent.trim()) h.innerHTML=`<span class="msg-toast">Sparta hat kaum noch Homoioi. ${L("agoge")?"Bilde in der Agoge neue aus.":"Errichte die Agoge, um neue auszubilden."}</span>`; },900);
   setTimeout(buildHint,2600);
 }
@@ -7834,7 +7848,7 @@ function resetGame(){
   track=[]; visited=new Set(); picked=new Set(); usedLinks=new Set(); history=[]; lastBridge=null; mgResults={}; funnelEntry={}; learned=new Set(); medals={}; fireAt=-1; revolt=false; lastFocus=null; newBadge=0; built=new Set();
   repute=50; repLog=[]; departing=false; nextWait=null; campDone=new Set();
   queue=[]; chron=[]; buildOK=true; activeMsg=null; curYear="432"; clearInterval(hubTimer); lvl={}; rations="knapp"; messVill=null; messBusy=false; kAcc=0; uAcc=0; hungerCool=0; hungerBusy=false; revoltBusy=false; startGrain(); leagueReady=true; donors=0; hungerCount=0; mapPrevOwn=null; seenFeat=new Set(); gameOver=false; hubVisits=0; remindDone=0;
-  tutSeen.clear(); hinted.clear(); drill=null; DUEL_DONE=false; sunYear={y:null,on:false}; seasonNo=0; negoSeason=-1; negoAt=-1; negoN=0; fireN=0; mapChanges=[]; lastMsg=null;
+  tutSeen.clear(); hinted.clear(); drill=null; DUEL_DONE=false; sunYear={y:null,on:false}; seasonNo=0; negoSeason=-1; negoAt=-1; negoN=0; fireN=0; seaTrade=null; harvAt=-1; harvN=0; mapChanges=[]; lastMsg=null;
   initMap(); buildHUD(); updateBadge(); renderYearline(GAME.start);
 }
 function newGame(){ resetGame(); startAutosave(); intro(); }
